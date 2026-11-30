@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Spasht — Offline Hindi Screen-Reader Voice for NVDA</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; color: #1b1b1f; background: #ffffff; }
+    h1, h2 { color: #111827; }
+    code, kbd { font-family: Consolas, "Courier New", monospace; background: #f3f4f6; padding: 0.1rem 0.35rem; border-radius: 3px; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #d1d5db; padding: 0.5rem 0.75rem; text-align: left; }
+    th { background: #f9fafb; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voice</h1>
+    <p>
+      <strong>Spasht</strong> is a compact (~6.1M-parameter, ~24 MiB ONNX), 100% offline Hindi and Hinglish
+      speech synthesizer add-on built for <strong>64-bit NVDA 2026.1+</strong> (Windows 10/11 x64, Python 3.13).
+      No internet connection or cloud API is required, and no text ever leaves your computer.
+    </p>
+
+    <h2>Key Features</h2>
+    <ul>
+      <li><strong>Fast offline CPU synthesis:</strong> Runs on a single CPU thread at ~27x–37x faster than real time using a cepstral source-filter DSP head (24 kHz mono audio).</li>
+      <li><strong>Instant start and cancel:</strong> Splits long paragraphs into clauses and pipelines playback through NVDA's WASAPI <code>WavePlayer</code>.</li>
+      <li><strong>Accurate Say All &amp; Index tracking:</strong> Supports <code>IndexCommand</code> callbacks and empty-line pass-through so continuous reading stays synchronized.</li>
+      <li><strong>Character &amp; matra navigation:</strong> Separates <em>character mode</em> from <em>utterance mode</em> so isolated Devanagari consonants retain their schwa (<code>क</code>), matras speak their full Hindi names (<code>ा</code> → आ की मात्रा, <code>्</code> → हलंत), and symbols speak clearly (<code>.</code> → डॉट, <code>।</code> → पूर्ण विराम, <code>@</code> → ऐट द रेट).</li>
+      <li><strong>High-speed reading with Rate Boost:</strong> Uses consonant- and geminate-protected neural duration scaling up to 2.0x (with gentle pitch flattening above 1.6x) and hands off speeds above 2.0x (up to 6.0x) to NVDA's built-in Apache 2.0 <code>sonic.dll</code>.</li>
+      <li><strong>Hinglish &amp; UI strings:</strong> Handles Indian numbers, rupees (₹), dates/times, percentages, phone numbers, initialisms (OTP, UPI, IFSC), acronyms (SIM, PIN), and common English UI words natively.</li>
+    </ul>
+
+    <h2>Getting Started in NVDA</h2>
+    <ol>
+      <li>Install the <code>spasht-0.1.0.nvda-addon</code> package in NVDA 2026.1 or newer and restart NVDA.</li>
+      <li>Press <kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>S</kbd> to open the <strong>Select Synthesizer</strong> dialog and choose <strong>Spasht (Offline Hindi Screen-Reader Voice)</strong>.</li>
+      <li>Adjust <strong>Rate</strong>, <strong>Rate Boost</strong>, <strong>Pitch</strong>, and <strong>Volume</strong> from the Speech settings dialog (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd>) or the Synth Settings Ring (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>Left/Right/Up/Down</kbd>).</li>
+    </ol>
+
+    <h2>Rate &amp; Rate Boost Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Setting</th>
+          <th scope="col">NVDA Rate 0</th>
+          <th scope="col">NVDA Rate 50 (Default)</th>
+          <th scope="col">NVDA Rate 100</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Rate Boost Off</td>
+          <td>0.5x (neural)</td>
+          <td>1.0x (neural)</td>
+          <td>2.0x (neural)</td>
+        </tr>
+        <tr>
+          <td>Rate Boost On</td>
+          <td>1.0x (neural)</td>
+          <td>2.5x (2.0x neural + 1.25x Sonic)</td>
+          <td>6.0x (2.0x neural + 3.0x Sonic)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Known Limitations</h2>
+    <ul>
+      <li><strong>Windows 64-bit x86-64 only (NVDA 2026.1+):</strong> Bundles 64-bit Python 3.13 native runtime wheels (<code>cp313-win_amd64</code>); incompatible with 32-bit NVDA 2025.x and earlier.</li>
+      <li><strong>Single voice:</strong> Ships one neutral female Hindi studio voice (<code>hi_IN</code>).</li>
+      <li><strong>Pure-DSP timbre:</strong> Optimized for crisp, low-latency fast screen reading rather than expressive audiobook narration; rare out-of-vocabulary English proper nouns fall back to rule-based transliteration.</li>
+    </ul>
+
+    <h2>Credits, Data &amp; Licenses</h2>
+    <ul>
+      <li><strong>Base Studio Voice Data:</strong> Trained on a single-speaker neutral Hindi subset of <a href="https://huggingface.co/datasets/ai4bharat/Rasa">AI4Bharat Rasa</a>, licensed under <strong>CC-BY-4.0</strong> (attribution: AI4Bharat).</li>
+      <li><strong>Synthetic UI &amp; Character Supplement:</strong> Cloned short UI/character/Hinglish prompts generated with <a href="https://huggingface.co/ai4bharat/IndicF5">AI4Bharat IndicF5</a> (MIT License) anchored on the same Rasa speaker.</li>
+      <li><strong>Pronunciation Lexicon:</strong> Indian-English loanword respellings derived from the <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">CMU Pronouncing Dictionary (CMUdict)</a> (BSD-style permissive license).</li>
+      <li><strong>Fast-Speech Time-Stretching &amp; Pitch:</strong> Uses NVDA's bundled <a href="https://github.com/waywardgeek/sonic">waywardgeek/sonic</a> (Apache License 2.0).</li>
+      <li><strong>Bundled Runtime Libraries:</strong> <a href="https://onnxruntime.ai/">ONNX Runtime</a> (MIT), <a href="https://numpy.org/">NumPy</a> (BSD-3-Clause), and <a href="https://github.com/quickjs-ng/quickjs">python-quickjs-ng</a> (MIT).</li>
+    </ul>
+  </main>
+</body>
+</html>

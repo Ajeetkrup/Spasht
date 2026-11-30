@@ -1,0 +1,19 @@
+{
+  "name": "hindi-tiny-tts-frontend",
+  "version": "0.1.0",
+  "description": "Single-codebase Devanagari/Hinglish normalizer and G2P for tiny offline Hindi screen-reader TTS",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --format=iife --global-name=HindiTTSFrontend --target=es2020 --platform=neutral --outfile=dist/hindi_frontend.js && esbuild src/index.ts --bundle --format=esm --target=es2020 --platform=neutral --outfile=dist/hindi_frontend.mjs",
+    "test": "node --experimental-strip-types test/run_tests.ts",
+    "build:dict": "node --experimental-strip-types scripts/build_cmudict_hi.ts"
+  },
+  "devDependencies": {
+    "@echogarden/sonic-wasm": "^0.2.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.25.0",
+    "onnxruntime-web": "^1.31.1",
+    "typescript": "^5.8.0"
+  }
+}

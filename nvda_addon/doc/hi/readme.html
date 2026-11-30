@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <title>स्पष्ट (Spasht) — NVDA के लिए ऑफ़लाइन हिंदी स्क्रीन-रीडर आवाज़</title>
+  <style>
+    body { font-family: "Nirmala UI", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.7; max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; color: #1b1b1f; background: #ffffff; }
+    h1, h2 { color: #111827; }
+    code, kbd { font-family: Consolas, "Courier New", monospace; background: #f3f4f6; padding: 0.1rem 0.35rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>स्पष्ट (Spasht) — ऑफ़लाइन हिंदी स्क्रीन-रीडर आवाज़</h1>
+    <p>
+      <strong>स्पष्ट (Spasht)</strong> एक छोटा (~6.1M पैरामीटर, ~24 MiB ONNX) और पूरी तरह <strong>ऑफ़लाइन</strong> हिंदी तथा हिंग्लिश
+      स्पीच सिंथेसाइज़र ऐड-ऑन है, जिसे <strong>64-बिट NVDA 2026.1+</strong> (Windows 10/11 x64, Python 3.13) के लिए बनाया गया है।
+      इसके लिए इंटरनेट या क्लाउड सेवा की आवश्यकता नहीं है और आपका कोई भी टेक्स्ट डिवाइस से बाहर नहीं जाता।
+    </p>
+
+    <h2>मुख्य विशेषताएँ</h2>
+    <ul>
+      <li><strong>तेज़ ऑफ़लाइन CPU स्पीच:</strong> एक ही CPU थ्रेड पर रियल-टाइम से लगभग 27x–37x तेज़ चलता है (24 kHz मोनो ऑडियो)।</li>
+      <li><strong>तुरंत शुरुआत और कैंसल:</strong> लंबे पैराग्राफ़ को छोटे वाक्यों में बाँटकर तुरंत बोलना शुरू करता है और कुंजी दबाते ही तुरंत रुकता है।</li>
+      <li><strong>सटीक Say All ट्रैकिंग:</strong> <code>IndexCommand</code> कॉलबैक का समर्थन करता है ताकि लगातार पढ़ते समय कर्सर सही स्थान पर रहे।</li>
+      <li><strong>अक्षर और मात्रा नेविगेशन:</strong> अकेले व्यंजन (<code>क</code>), मात्राएँ (<code>ा</code> → आ की मात्रा, <code>्</code> → हलंत) और चिह्न (<code>.</code> → डॉट, <code>।</code> → पूर्ण विराम, <code>@</code> → ऐट द रेट) स्पष्ट पढ़े जाते हैं।</li>
+      <li><strong>रेट बूस्ट के साथ तेज़ स्पीड:</strong> 2.0x तक न्यूरल स्पीड कंट्रोल (व्यंजन और द्वित्व अक्षर सुरक्षित रखते हुए) और 2.0x से 6.0x तक NVDA की <code>sonic.dll</code> के साथ।</li>
+      <li><strong>हिंग्लिश और UI शब्द:</strong> संख्याएँ, रुपये (₹), तारीख़/समय, प्रतिशत, OTP/UPI/IFSC और सामान्य अंग्रेज़ी UI शब्द सीधे हिंदी उच्चारण में पढ़ता है।</li>
+    </ul>
+
+    <h2>NVDA में उपयोग कैसे करें</h2>
+    <ol>
+      <li>NVDA 2026.1 या नए संस्करण में <code>spasht-0.1.0.nvda-addon</code> इंस्टॉल करें और NVDA को पुनः आरंभ करें।</li>
+      <li><kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>S</kbd> दबाएँ और <strong>Spasht (Offline Hindi Screen-Reader Voice)</strong> चुनें।</li>
+      <li><kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd> या Synth Settings Ring से <strong>Rate</strong>, <strong>Rate Boost</strong>, <strong>Pitch</strong> और <strong>Volume</strong> समायोजित करें।</li>
+    </ol>
+
+    <h2>श्रेय एवं लाइसेंस (Attributions)</h2>
+    <ul>
+      <li><strong>स्टूडियो हिंदी डेटा:</strong> <a href="https://huggingface.co/datasets/ai4bharat/Rasa">AI4Bharat Rasa</a> (<strong>CC-BY-4.0</strong> लाइसेंस — श्रेय: AI4Bharat) के एकल-वक्ता हिंदी भाग पर प्रशिक्षित।</li>
+      <li><strong>सिंथेटिक UI और अक्षर डेटा:</strong> उसी वक्ता पर आधारित <a href="https://huggingface.co/ai4bharat/IndicF5">AI4Bharat IndicF5</a> (MIT लाइसेंस)।</li>
+      <li><strong>उच्चारण शब्दकोश:</strong> CMU Pronouncing Dictionary (CMUdict, BSD-शैली लाइसेंस)।</li>
+      <li><strong>तेज़ स्पीड प्रोसेसिंग:</strong> NVDA में शामिल <code>waywardgeek/sonic</code> (Apache 2.0)।</li>
+      <li><strong>बंडल्ड रनटाइम लाइब्रेरीज़:</strong> ONNX Runtime (MIT), NumPy (BSD-3-Clause), python-quickjs-ng (MIT)।</li>
+    </ul>
+  </main>
+</body>
+</html>

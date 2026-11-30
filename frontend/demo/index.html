@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spasht — Offline Hindi Screen-Reader Voice Demo</title>
+    <link rel="stylesheet" href="/demo/styles.css" />
+  </head>
+  <body>
+    <a href="#main-heading" class="skip-link visually-hidden">Skip to speech workbench</a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <h1 id="main-heading" tabindex="-1">
+            Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voice
+          </h1>
+          <p class="subtitle">
+            Offline 6.1M-parameter cepstral TTS running locally in WebAssembly with Sonic speed boost
+          </p>
+        </div>
+
+        <div class="engine-state">
+          <div class="engine-row">
+            <span id="engine-badge" class="badge badge-loading">Loading local ONNX + Sonic WASM</span>
+            <span id="model-meta" class="meta-text">24 kHz mono · opset-14</span>
+          </div>
+          <progress id="load-progress" max="100" value="15" aria-label="Model loading progress"></progress>
+        </div>
+      </div>
+    </header>
+
+    <div id="error-banner" class="alert-banner" role="alert" hidden></div>
+    <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <main class="workbench">
+      <section class="stage-column" aria-labelledby="composer-heading">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 id="composer-heading">Speech Input</h2>
+            <span class="shortcut-hint" id="input-hint">
+              <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to speak · <kbd>Esc</kbd> to cancel immediately
+            </span>
+          </div>
+
+          <label for="tts-input" class="field-label">
+            Hindi or Hinglish text (<span lang="hi">देवनागरी / English / संख्याएँ</span>)
+          </label>
+          <textarea
+            id="tts-input"
+            lang="hi"
+            rows="5"
+            aria-describedby="input-hint"
+            spellcheck="false"
+          >बैटरी 85% बची है। वाई-फ़ाई सेटिंग्स में जाकर फ़ोन को ऑफ़लाइन करें। कल खल गल घल, टाल ठाल डाल ढाल, पता और पत्ता, कॉल और काल, सभी ध्वनियाँ तेज़ गति पर भी स्पष्ट सुनाई देती हैं।</textarea>
+
+          <div class="action-bar">
+            <button type="button" id="speak-btn" class="btn btn-primary" disabled>
+              Speak (<span lang="hi">बोलें</span>)
+            </button>
+            <button type="button" id="cancel-btn" class="btn btn-stop">
+              Cancel (<span lang="hi">रुकें</span>)
+            </button>
+            <span id="status-text" class="inline-status">Initializing runtime…</span>
+          </div>
+
+          <div class="telemetry-strip" aria-label="Synthesis telemetry">
+            <div class="metric">
+              <span class="metric-label">First audio</span>
+              <span id="metric-ttfa" class="metric-value">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">RTF (WASM)</span>
+              <span id="metric-rtf" class="metric-value">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Active pipeline</span>
+              <span id="metric-pipeline" class="metric-value">Neural 1.00×</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Cancel latency</span>
+              <span id="metric-cancel" class="metric-value">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Chunked Streaming Queue</h2>
+            <span id="chunk-summary" class="meta-text">Splits long paragraphs at clauses for instant start</span>
+          </div>
+          <ol id="chunk-list" class="chunk-list"></ol>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Character-Echo Cursor Navigation (<code lang="en">mode: "char"</code>)</h2>
+            <label class="inline-toggle" for="live-echo-toggle">
+              <input id="live-echo-toggle" type="checkbox" switch />
+              <span>Echo typed keys</span>
+            </label>
+          </div>
+          <p class="panel-note">
+            Click or activate any character, matra, or symbol to hear isolated screen-reader cursor echo (preserves final schwa on bare consonants like <span lang="hi">क</span> and speaks symbol names for <span lang="hi">ा, ्, @, ₹</span>).
+          </p>
+          <div class="char-pad" id="char-pad" role="group" aria-label="Single character echo buttons">
+            <button type="button" class="char-key" data-char="क" aria-label="Echo consonant ka"><span lang="hi">क</span></button>
+            <button type="button" class="char-key" data-char="ख" aria-label="Echo consonant kha"><span lang="hi">ख</span></button>
+            <button type="button" class="char-key" data-char="ग" aria-label="Echo consonant ga"><span lang="hi">ग</span></button>
+            <button type="button" class="char-key" data-char="घ" aria-label="Echo consonant gha"><span lang="hi">घ</span></button>
+            <button type="button" class="char-key" data-char="ट" aria-label="Echo consonant ta"><span lang="hi">ट</span></button>
+            <button type="button" class="char-key" data-char="ठ" aria-label="Echo consonant tha"><span lang="hi">ठ</span></button>
+            <button type="button" class="char-key" data-char="ड" aria-label="Echo consonant da"><span lang="hi">ड</span></button>
+            <button type="button" class="char-key" data-char="ढ" aria-label="Echo consonant dha"><span lang="hi">ढ</span></button>
+            <button type="button" class="char-key" data-char="ा" aria-label="Echo aa ki matra"><span lang="hi">ा</span></button>
+            <button type="button" class="char-key" data-char="्" aria-label="Echo halant"><span lang="hi">्</span></button>
+            <button type="button" class="char-key" data-char="@" aria-label="Echo at symbol">@</button>
+            <button type="button" class="char-key" data-char="/" aria-label="Echo slash symbol">/</button>
+            <button type="button" class="char-key" data-char="." aria-label="Echo dot symbol">.</button>
+            <button type="button" class="char-key" data-char="₹" aria-label="Echo rupee symbol">₹</button>
+            <button type="button" class="char-key" data-char="5" aria-label="Echo digit five">5</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-column" aria-label="Voice controls and presets">
+        <div class="panel">
+          <h2>Playback Speed</h2>
+
+          <div class="slider-header">
+            <label for="speed-slider" class="field-label">Rate</label>
+            <output id="speed-readout" for="speed-slider" class="speed-readout">1.00×</output>
+          </div>
+          <input
+            type="range"
+            id="speed-slider"
+            min="0.75"
+            max="3.00"
+            step="0.05"
+            value="1.00"
+            aria-valuetext="1.00 times speed, neural duration scaling only"
+          />
+
+          <div class="rate-presets" role="group" aria-label="Quick speed presets">
+            <button type="button" class="chip" data-rate="1.00">1.0×</button>
+            <button type="button" class="chip" data-rate="1.50">1.5×</button>
+            <button type="button" class="chip" data-rate="1.80">1.8×</button>
+            <button type="button" class="chip" data-rate="2.00">2.0×</button>
+            <button type="button" class="chip chip-sonic" data-rate="2.50">2.5× Sonic</button>
+            <button type="button" class="chip chip-sonic" data-rate="3.00">3.0× Sonic</button>
+          </div>
+
+          <dl class="plan-table">
+            <div>
+              <dt>Neural duration scale</dt>
+              <dd id="plan-neural">1.00×</dd>
+            </div>
+            <div>
+              <dt>Sonic WASM boost (&gt;2×)</dt>
+              <dd id="plan-sonic">Off (1.00×)</dd>
+            </div>
+            <div>
+              <dt>Pitch flatten (&gt;1.6×)</dt>
+              <dd id="plan-pitch">1.00 (natural)</dd>
+            </div>
+            <div>
+              <dt>Consonant floor</dt>
+              <dd id="plan-floor">Aspirates ≥30 ms · Stops ≥20 ms</dd>
+            </div>
+          </dl>
+
+          <hr class="divider" />
+
+          <div class="mode-row">
+            <label for="char-mode-switch" class="switch-label">
+              <span class="switch-title">Character mode (<code>mode: "char"</code>)</span>
+              <span class="switch-desc">Speak punctuation, matras, and isolated consonants by name</span>
+            </label>
+            <input id="char-mode-switch" type="checkbox" switch />
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Hindi Screen-Reader Test Suite</h2>
+          <p class="panel-note">Load diagnostic strings to verify 4-way stops, geminates, Candra vowels, and streaming.</p>
+          <div class="preset-list" id="preset-list">
+            <button
+              type="button"
+              class="preset-btn"
+              data-mode="utterance"
+              data-text="बैटरी 85% बची है। वाई-फ़ाई सेटिंग्स में जाकर फ़ोन को ऑफ़लाइन करें। कृपया चार्जर लगाएं और सिस्टम अपडेट की जाँच करें। नया ओटीपी 4829 है, इसे किसी के साथ साझा न करें।"
+            >
+              <strong>Long UI + Hinglish Paragraph</strong>
+              <span lang="hi">बैटरी 85%… (tests multi-clause streaming)</span>
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              data-mode="utterance"
+              data-text="कल खल गल घल। टाल ठाल डाल ढाल। पल फल बल भल।"
+            >
+              <strong>4-Way Hindi Stops &amp; Aspirates</strong>
+              <span lang="hi">कल खल गल घल · टाल ठाल डाल ढाल</span>
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              data-mode="utterance"
+              data-text="पता और पत्ता। बचा और बच्चा। पका और पक्का।"
+            >
+              <strong>Geminate Closures</strong>
+              <span lang="hi">पता/पत्ता · बचा/बच्चा · पका/पक्का</span>
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              data-mode="utterance"
+              data-text="कॉल और काल। वाई-फ़ाई ऑफ़लाइन बैकअप। ₹1,250.50 भुगतान सफल।"
+            >
+              <strong>Candra Vowels &amp; Numbers</strong>
+              <span lang="hi">कॉल/काल · ऑफ़लाइन · ₹1,250.50</span>
+            </button>
+            <button
+              type="button"
+              class="preset-btn"
+              data-mode="utterance"
+              data-text="सफ़र सुरक्षा शहर फ़ोन कोशिश।"
+            >
+              <strong>Unvoiced Fricatives (स / श / फ़)</strong>
+              <span lang="hi">सफ़र सुरक्षा शहर फ़ोन कोशिश</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <details id="inspector-details">
+            <summary>Phonemizer &amp; Normalization Inspector</summary>
+            <div class="inspector-body">
+              <div class="inspector-block">
+                <span class="inspector-label">Normalized Devanagari</span>
+                <p id="insp-norm" lang="hi" class="inspector-text">—</p>
+              </div>
+              <div class="inspector-block">
+                <span class="inspector-label">Canonical IPA Phonemes</span>
+                <pre id="insp-phones" class="inspector-code">—</pre>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p>
+        100% offline inference · Single-codebase Hindi G2P · Source-filter DSP ONNX · Sonic speech speed-up (Apache 2.0) · Base studio voice adapted from AI4Bharat Rasa (CC-BY-4.0) + IndicF5 (MIT).
+      </p>
+    </footer>
+
+    <script src="/dist/hindi_frontend.js"></script>
+    <script src="/node_modules/onnxruntime-web/dist/ort.min.js"></script>
+    <script type="module" src="/demo/app.js?v=50k"></script>
+  </body>
+</html>
