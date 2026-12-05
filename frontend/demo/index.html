@@ -13,10 +13,10 @@
       <div class="topbar-inner">
         <div class="brand">
           <h1 id="main-heading" tabindex="-1">
-            Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voice
+            Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voices
           </h1>
           <p class="subtitle">
-            Offline 6.1M-parameter cepstral TTS running locally in WebAssembly with Sonic speed boost
+            Offline multi-voice Hindi &amp; Hinglish TTS running locally in WebAssembly with Sonic speed boost
           </p>
         </div>
 
@@ -124,6 +124,57 @@
       </section>
 
       <aside class="control-column" aria-label="Voice controls and presets">
+        <div class="panel">
+          <fieldset class="voice-picker" id="voice-picker">
+            <legend class="panel-legend">Voice</legend>
+            <div class="voice-options" id="voice-options">
+              <div class="voice-option">
+                <input
+                  type="radio"
+                  class="voice-radio"
+                  id="voice-hi_in_studio_f"
+                  name="voice"
+                  value="hi_in_studio_f"
+                  aria-describedby="voice-desc-hi_in_studio_f"
+                />
+                <div class="voice-copy">
+                  <label for="voice-hi_in_studio_f" class="voice-label"><span>Hindi Female (Studio)</span></label>
+                  <span id="voice-desc-hi_in_studio_f" class="voice-desc">10.3M Vocos-iSTFT · 24 kHz studio voice</span>
+                </div>
+              </div>
+              <div class="voice-option">
+                <input
+                  type="radio"
+                  class="voice-radio"
+                  id="voice-hi_in_studio_m"
+                  name="voice"
+                  value="hi_in_studio_m"
+                  aria-describedby="voice-desc-hi_in_studio_m"
+                />
+                <div class="voice-copy">
+                  <label for="voice-hi_in_studio_m" class="voice-label"><span>Hindi Male (Studio)</span></label>
+                  <span id="voice-desc-hi_in_studio_m" class="voice-desc">10.3M Vocos-iSTFT · 24 kHz baritone voice</span>
+                </div>
+              </div>
+              <div class="voice-option">
+                <input
+                  type="radio"
+                  class="voice-radio"
+                  id="voice-hi_in_rasa_f"
+                  name="voice"
+                  value="hi_in_rasa_f"
+                  aria-describedby="voice-desc-hi_in_rasa_f"
+                  checked
+                />
+                <div class="voice-copy">
+                  <label for="voice-hi_in_rasa_f" class="voice-label"><span>Hindi Female (Compact)</span></label>
+                  <span id="voice-desc-hi_in_rasa_f" class="voice-desc">6.1M Cepstral DSP · 24 kHz lightweight voice</span>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
         <div class="panel">
           <h2>Playback Speed</h2>
 
@@ -252,12 +303,12 @@
 
     <footer class="footer">
       <p>
-        100% offline inference · Single-codebase Hindi G2P · Source-filter DSP ONNX · Sonic speech speed-up (Apache 2.0) · Base studio voice adapted from AI4Bharat Rasa (CC-BY-4.0) + IndicF5 (MIT).
+        100% offline inference · Single-codebase Hindi G2P · Opset-14 ONNX (Vocos-iSTFT &amp; Cepstral DSP) · Sonic speech speed-up (Apache 2.0) · Voices adapted from AI4Bharat Rasa (CC-BY-4.0), OpenBMB VoxCPM2 (Apache-2.0), and IndicF5 (MIT).
       </p>
     </footer>
 
     <script src="/dist/hindi_frontend.js"></script>
     <script src="/node_modules/onnxruntime-web/dist/ort.min.js"></script>
-    <script type="module" src="/demo/app.js?v=50k"></script>
+    <script type="module" src="/demo/app.js?v=020"></script>
   </body>
 </html>

@@ -45,20 +45,18 @@ except ModuleNotFoundError:
     _NVDA_AVAILABLE = False
 
 if _NVDA_AVAILABLE:
-    from ._engine import HindiTTSOnnxEngine, resolve_model_path
+    from ._engine import HindiTTSOnnxEngine, VoiceSpec, discover_voices
     from ._frontend import AddonHindiFrontend, resolve_frontend_bundle_path
     from ._sequence import ProsodyState
     from ._speed import SAMPLE_RATE
     from ._worker import SpeechWorker
 
-    _DEFAULT_VOICE_ID = "hi_in_rasa_f"
-
     class SynthDriver(_NVDASynthDriver):
-        """Spasht — tiny offline Hindi + Hinglish neural DSP synthesizer tuned for fast screen reading."""
+        """Spasht — offline multi-voice Hindi + Hinglish neural synthesizer tuned for fast screen reading."""
 
         name = "spasht"
         # Translators: Display name of the Spasht offline speech synthesizer in NVDA.
-        description = _("Spasht (Offline Hindi Screen-Reader Voice)")
+        description = _("Spasht (Offline Hindi Screen-Reader Voices)")
 
         supportedSettings = (
             _NVDASynthDriver.VoiceSetting(),
@@ -81,7 +79,7 @@ if _NVDA_AVAILABLE:
         def check(cls) -> bool:
             """Fast, side-effect-free availability check called by NVDA's synthesizer list."""
             ensure_vendor_libs()
-            if resolve_model_path() is None:
+            if not discover_voices():
                 return False
             if resolve_frontend_bundle_path() is None:
                 return False
@@ -92,7 +90,13 @@ if _NVDA_AVAILABLE:
 
         def __init__(self) -> None:
             super().__init__()
-            self._voice: str = _DEFAULT_VOICE_ID
+            discovered = discover_voices()
+            if not discovered:
+                raise RuntimeError("No bundled Spasht ONNX voices found under models/.")
+            self._voices_by_id: OrderedDict[str, VoiceSpec] = OrderedDict(
+                (spec.voice_id, spec) for spec in discovered
+            )
+            self._voice: str = discovered[0].voice_id
             self._rate: int = 50
             self._rateBoost: bool = False
             self._pitch: int = 50
@@ -100,7 +104,10 @@ if _NVDA_AVAILABLE:
             self._terminated: bool = False
 
             self._frontend = AddonHindiFrontend()
-            self._engine = HindiTTSOnnxEngine(intra_op_threads=1)
+            self._engine = HindiTTSOnnxEngine(
+                model_path=discovered[0].model_path,
+                intra_op_threads=1,
+            )
             self._player = nvwave.WavePlayer(
                 channels=1,
                 samplesPerSec=SAMPLE_RATE,
@@ -120,18 +127,19 @@ if _NVDA_AVAILABLE:
 
         def _getAvailableVoices(self) -> OrderedDict[str, Any]:
             voices: OrderedDict[str, Any] = OrderedDict()
-            voices[_DEFAULT_VOICE_ID] = VoiceInfo(
-                _DEFAULT_VOICE_ID,
-                _("Hindi Female (Rasa + IndicF5 Offline)"),
-                language="hi_IN",
-            )
+            for spec in self._voices_by_id.values():
+                voices[spec.voice_id] = VoiceInfo(
+                    spec.voice_id,
+                    _(spec.display_name),
+                    language=spec.language,
+                )
             return voices
 
         def _get_voice(self) -> str:
             return self._voice
 
         def _set_voice(self, value: str) -> None:
-            if value in self.availableVoices:
+            if value in self._voices_by_id:
                 self._voice = value
 
         def _get_rate(self) -> int:
@@ -167,7 +175,8 @@ if _NVDA_AVAILABLE:
                 pitch_pct=self._pitch,
                 volume_pct=self._volume,
             )
-            self._worker.enqueue(speechSequence, prosody)
+            voice_spec = self._voices_by_id[self._voice]
+            self._worker.enqueue(speechSequence, prosody, model_path=voice_spec.model_path)
 
         def cancel(self) -> None:
             if self._terminated:

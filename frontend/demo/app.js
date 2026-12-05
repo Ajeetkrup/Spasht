@@ -1,4 +1,9 @@
-import { computeSpeedPlan, HindiTTSEngine } from "/demo/tts_engine.js";
+import {
+  computeSpeedPlan,
+  HindiTTSEngine,
+  probeAvailableVoices,
+  VOICE_CATALOG,
+} from "/demo/tts_engine.js";
 
 const els = {
   badge: document.getElementById("engine-badge"),
@@ -6,6 +11,7 @@ const els = {
   progress: document.getElementById("load-progress"),
   errorBanner: document.getElementById("error-banner"),
   liveStatus: document.getElementById("live-status"),
+  voiceRadios: document.querySelectorAll('input[name="voice"]'),
   input: document.getElementById("tts-input"),
   speakBtn: document.getElementById("speak-btn"),
   cancelBtn: document.getElementById("cancel-btn"),
@@ -30,7 +36,9 @@ const els = {
   inspPhones: document.getElementById("insp-phones"),
 };
 
-const engine = new HindiTTSEngine("/demo/models/hindi_tts.onnx?v=50k");
+const engine = new HindiTTSEngine("/demo/models/hindi_tts.onnx");
+let availableVoices = VOICE_CATALOG.map((v) => ({ ...v, available: v.id === "hi_in_rasa_f", sizeBytes: 0 }));
+let activeVoiceId = "hi_in_rasa_f";
 let chunkElements = [];
 
 function announce(msg) {
@@ -247,23 +255,76 @@ if (!("switch" in HTMLInputElement.prototype)) {
   }
 }
 
-// Initialize UI + Engine
+async function selectVoice(voiceId) {
+  const voice = availableVoices.find((v) => v.id === voiceId && v.available);
+  if (!voice) {
+    throw new Error(`Voice "${voiceId}" is not available in /demo/models/.`);
+  }
+  activeVoiceId = voice.id;
+  for (const radio of els.voiceRadios) {
+    radio.checked = radio.value === voice.id;
+  }
+
+  els.errorBanner.hidden = true;
+  els.speakBtn.disabled = true;
+  els.progress.hidden = false;
+  els.progress.value = 25;
+  els.badge.textContent = `Loading ${voice.label}`;
+  els.badge.className = "badge badge-loading";
+  els.statusText.textContent = `Loading ${voice.label}…`;
+
+  const loaded = await engine.loadVoice(voice.url, (pct, label) => {
+    els.progress.value = pct;
+    els.statusText.textContent = label;
+  });
+  if (!loaded) return false;
+
+  els.progress.hidden = true;
+  els.badge.textContent = "Ready offline";
+  els.badge.className = "badge badge-ready";
+  const mb = (engine.modelBytes / (1024 * 1024)).toFixed(1);
+  const cacheNote = engine.fromCache ? " · cached" : "";
+  els.modelMeta.textContent = `${voice.label} · 24 kHz mono · ${mb} MB ONNX${cacheNote} + Sonic WASM`;
+  els.speakBtn.disabled = false;
+  announce(`${voice.label} ready offline.`);
+  return true;
+}
+
+for (const radio of els.voiceRadios) {
+  radio.addEventListener("change", () => {
+    if (!radio.checked) return;
+    selectVoice(radio.value).catch((err) => {
+      els.progress.hidden = true;
+      showError(err?.message || String(err));
+    });
+  });
+}
+
+// Initialize UI + discover installed voices + load default voice
 syncSpeedUI();
 updateInspector();
 
-const initPromise = engine
-  .init((pct, label) => {
-    els.progress.value = pct;
-    els.statusText.textContent = label;
-  })
-  .then(() => {
-    els.progress.hidden = true;
-    els.badge.textContent = "Ready offline";
-    els.badge.className = "badge badge-ready";
-    const mb = (engine.modelBytes / (1024 * 1024)).toFixed(1);
-    els.modelMeta.textContent = `24 kHz mono · ${mb} MB ONNX (50k clean) + Sonic WASM`;
-    els.speakBtn.disabled = false;
-    announce("Offline Hindi voice ready.");
+const initPromise = probeAvailableVoices(VOICE_CATALOG)
+  .then(async (probed) => {
+    availableVoices = probed;
+    for (const v of probed) {
+      const radio = document.getElementById(`voice-${v.id}`);
+      const desc = document.getElementById(`voice-desc-${v.id}`);
+      if (radio) {
+        radio.disabled = !v.available;
+      }
+      if (desc && !v.available) {
+        desc.textContent = `${v.detail} (model not installed)`;
+      } else if (desc && v.sizeBytes > 0) {
+        const mb = (v.sizeBytes / (1024 * 1024)).toFixed(1);
+        desc.textContent = `${v.detail} · ${mb} MB`;
+      }
+    }
+    const firstAvailable = probed.find((v) => v.available);
+    if (!firstAvailable) {
+      throw new Error("No offline ONNX voice models found under /demo/models/.");
+    }
+    await selectVoice(firstAvailable.id);
   })
   .catch((err) => {
     els.progress.hidden = true;
@@ -276,6 +337,9 @@ window.__HINDI_TTS_DEMO__ = {
   engine,
   speak: handleSpeak,
   cancel: handleCancel,
+  setVoice: selectVoice,
+  getVoices: () => availableVoices.map((v) => ({ ...v })),
+  getActiveVoice: () => activeVoiceId,
   setRate: (r) => {
     els.speedSlider.value = Number(r).toFixed(2);
     syncSpeedUI();

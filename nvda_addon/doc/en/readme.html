@@ -14,16 +14,26 @@
 </head>
 <body>
   <main>
-    <h1>Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voice</h1>
+    <h1>Spasht (<span lang="hi">स्पष्ट</span>) — Offline Hindi Screen-Reader Voices</h1>
     <p>
-      <strong>Spasht</strong> is a compact (~6.1M-parameter, ~24 MiB ONNX), 100% offline Hindi and Hinglish
-      speech synthesizer add-on built for <strong>64-bit NVDA 2026.1+</strong> (Windows 10/11 x64, Python 3.13).
-      No internet connection or cloud API is required, and no text ever leaves your computer.
+      <strong>Spasht</strong> is a fast, 100% offline multi-voice Hindi and Hinglish speech synthesizer add-on built
+      for <strong>64-bit NVDA 2026.1+</strong> (Windows 10/11 x64, Python 3.13). It includes two studio-quality
+      <code>10.3M</code>-parameter neural Vocos-iSTFT voices (<strong>Hindi Female Studio</strong> and
+      <strong>Hindi Male Studio</strong>) plus the original ultra-lightweight <code>6.1M</code>-parameter compact voice
+      (<strong>Hindi Female Compact Rasa</strong>). No internet connection or cloud API is required, and no text ever
+      leaves your computer.
     </p>
+
+    <h2>Included Voices (<code>hi_IN</code>)</h2>
+    <ul>
+      <li><strong>Hindi Female (Studio)</strong> (<code>spasht_hi_f_studio.onnx</code>, 39.6 MiB) — Crisp, natural studio female voice (<code>~28x</code> realtime on 1 CPU thread).</li>
+      <li><strong>Hindi Male (Studio)</strong> (<code>spasht_hi_m_studio.onnx</code>, 39.6 MiB) — Clear, warm baritone studio male voice (<code>~47x</code> realtime on 1 CPU thread).</li>
+      <li><strong>Hindi Female (Compact Rasa)</strong> (<code>spasht_hi_f_rasa.onnx</code>, 23.9 MiB) — Lightweight 6.1M cepstral DSP voice from Spasht v0.1.0.</li>
+    </ul>
 
     <h2>Key Features</h2>
     <ul>
-      <li><strong>Fast offline CPU synthesis:</strong> Runs on a single CPU thread at ~27x–37x faster than real time using a cepstral source-filter DSP head (24 kHz mono audio).</li>
+      <li><strong>Fast offline CPU synthesis:</strong> Runs on a single CPU thread at ~28x–49x faster than real time at 24 kHz mono audio, keeping only the active voice loaded in RAM.</li>
       <li><strong>Instant start and cancel:</strong> Splits long paragraphs into clauses and pipelines playback through NVDA's WASAPI <code>WavePlayer</code>.</li>
       <li><strong>Accurate Say All &amp; Index tracking:</strong> Supports <code>IndexCommand</code> callbacks and empty-line pass-through so continuous reading stays synchronized.</li>
       <li><strong>Character &amp; matra navigation:</strong> Separates <em>character mode</em> from <em>utterance mode</em> so isolated Devanagari consonants retain their schwa (<code>क</code>), matras speak their full Hindi names (<code>ा</code> → आ की मात्रा, <code>्</code> → हलंत), and symbols speak clearly (<code>.</code> → डॉट, <code>।</code> → पूर्ण विराम, <code>@</code> → ऐट द रेट).</li>
@@ -33,9 +43,9 @@
 
     <h2>Getting Started in NVDA</h2>
     <ol>
-      <li>Install the <code>spasht-0.1.0.nvda-addon</code> package in NVDA 2026.1 or newer and restart NVDA.</li>
-      <li>Press <kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>S</kbd> to open the <strong>Select Synthesizer</strong> dialog and choose <strong>Spasht (Offline Hindi Screen-Reader Voice)</strong>.</li>
-      <li>Adjust <strong>Rate</strong>, <strong>Rate Boost</strong>, <strong>Pitch</strong>, and <strong>Volume</strong> from the Speech settings dialog (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd>) or the Synth Settings Ring (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>Left/Right/Up/Down</kbd>).</li>
+      <li>Install the <code>spasht-0.2.0.nvda-addon</code> package in NVDA 2026.1 or newer and restart NVDA.</li>
+      <li>Press <kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>S</kbd> to open the <strong>Select Synthesizer</strong> dialog and choose <strong>Spasht (Offline Hindi Screen-Reader Voices)</strong>.</li>
+      <li>Switch between <strong>Voice</strong>, <strong>Rate</strong>, <strong>Rate Boost</strong>, <strong>Pitch</strong>, and <strong>Volume</strong> from the Speech settings dialog (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd>) or the Synth Settings Ring (<kbd>NVDA</kbd>+<kbd>Ctrl</kbd>+<kbd>Left/Right/Up/Down</kbd>).</li>
     </ol>
 
     <h2>Rate &amp; Rate Boost Mapping</h2>
@@ -67,14 +77,13 @@
     <h2>Known Limitations</h2>
     <ul>
       <li><strong>Windows 64-bit x86-64 only (NVDA 2026.1+):</strong> Bundles 64-bit Python 3.13 native runtime wheels (<code>cp313-win_amd64</code>); incompatible with 32-bit NVDA 2025.x and earlier.</li>
-      <li><strong>Single voice:</strong> Ships one neutral female Hindi studio voice (<code>hi_IN</code>).</li>
-      <li><strong>Pure-DSP timbre:</strong> Optimized for crisp, low-latency fast screen reading rather than expressive audiobook narration; rare out-of-vocabulary English proper nouns fall back to rule-based transliteration.</li>
+      <li><strong>Hindi &amp; Hinglish focus:</strong> Tuned for Devanagari Hindi and Indian-English loanwords; rare out-of-vocabulary English proper nouns fall back to rule-based transliteration.</li>
     </ul>
 
     <h2>Credits, Data &amp; Licenses</h2>
     <ul>
-      <li><strong>Base Studio Voice Data:</strong> Trained on a single-speaker neutral Hindi subset of <a href="https://huggingface.co/datasets/ai4bharat/Rasa">AI4Bharat Rasa</a>, licensed under <strong>CC-BY-4.0</strong> (attribution: AI4Bharat).</li>
-      <li><strong>Synthetic UI &amp; Character Supplement:</strong> Cloned short UI/character/Hinglish prompts generated with <a href="https://huggingface.co/ai4bharat/IndicF5">AI4Bharat IndicF5</a> (MIT License) anchored on the same Rasa speaker.</li>
+      <li><strong>Studio Female &amp; Male Voices (v0.2.0):</strong> Distilled from synthetic Hindi/Hinglish corpora generated with <a href="https://huggingface.co/openbmb/VoxCPM2">OpenBMB VoxCPM2</a> (<strong>Apache-2.0</strong>) using text prompts drawn from <a href="https://huggingface.co/datasets/ai4bharat/Rasa">AI4Bharat Rasa</a> (<strong>CC-BY-4.0</strong>) and Spasht's screen-reader UI/character suite.</li>
+      <li><strong>Compact Female Voice (v0.1.0):</strong> Trained on a single-speaker neutral Hindi subset of <a href="https://huggingface.co/datasets/ai4bharat/Rasa">AI4Bharat Rasa</a> (<strong>CC-BY-4.0</strong>, attribution: AI4Bharat), supplemented with <a href="https://huggingface.co/ai4bharat/IndicF5">AI4Bharat IndicF5</a> (MIT License).</li>
       <li><strong>Pronunciation Lexicon:</strong> Indian-English loanword respellings derived from the <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">CMU Pronouncing Dictionary (CMUdict)</a> (BSD-style permissive license).</li>
       <li><strong>Fast-Speech Time-Stretching &amp; Pitch:</strong> Uses NVDA's bundled <a href="https://github.com/waywardgeek/sonic">waywardgeek/sonic</a> (Apache License 2.0).</li>
       <li><strong>Bundled Runtime Libraries:</strong> <a href="https://onnxruntime.ai/">ONNX Runtime</a> (MIT), <a href="https://numpy.org/">NumPy</a> (BSD-3-Clause), and <a href="https://github.com/quickjs-ng/quickjs">python-quickjs-ng</a> (MIT).</li>

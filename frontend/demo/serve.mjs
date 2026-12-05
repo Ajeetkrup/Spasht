@@ -48,6 +48,10 @@ const server = http.createServer((req, res) => {
       "Content-Length": stat.size,
       "Cache-Control": "no-cache",
     });
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
     fs.createReadStream(fullPath).pipe(res);
   });
 });

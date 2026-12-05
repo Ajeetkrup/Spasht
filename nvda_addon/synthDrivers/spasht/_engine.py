@@ -26,18 +26,92 @@ ensure_vendor_libs()
 import numpy as np  # noqa: E402
 
 
+@dataclass(frozen=True)
+class VoiceSpec:
+    """Metadata and model path for an offline Spasht voice."""
+
+    voice_id: str
+    display_name: str
+    model_path: Path
+    language: str = "hi_IN"
+
+
+# Ordered canonical voice registry (first available becomes the default voice).
+_CANONICAL_VOICES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("hi_in_studio_f", "Hindi Female (Studio)", ("spasht_hi_f_studio.onnx",)),
+    ("hi_in_studio_m", "Hindi Male (Studio)", ("spasht_hi_m_studio.onnx",)),
+    ("hi_in_rasa_f", "Hindi Female (Compact Rasa)", ("spasht_hi_f_rasa.onnx", "hindi_tts.onnx")),
+)
+
+
+def _match_canonical_voice(model_file: Path) -> tuple[str, str]:
+    fname = model_file.name.lower()
+    for vid, dname, candidates in _CANONICAL_VOICES:
+        if fname in candidates:
+            return vid, dname
+    stem = model_file.stem
+    label = stem.replace("_", " ").replace("-", " ").strip().title()
+    return stem, f"Hindi ({label})"
+
+
+def discover_voices(
+    models_dir: str | Path | None = None,
+    explicit_model_path: str | Path | None = None,
+) -> list[VoiceSpec]:
+    """Discover available offline `.onnx` voices in deterministic priority order.
+
+    Backward-compatibility rules:
+    - If `explicit_model_path` or `SPASHT_MODEL_PATH` is set (and `models_dir`/`SPASHT_MODELS_DIR`
+      is not set), return only that voice (or an empty list if the file does not exist).
+    - Otherwise scan `models_dir` / `SPASHT_MODELS_DIR` / `<addon>/models/` for canonical
+      Spasht voices plus any extra drop-in `.onnx` models.
+    """
+    env_models_dir = os.environ.get("SPASHT_MODELS_DIR", "").strip()
+    env_model_path = os.environ.get("SPASHT_MODEL_PATH", "").strip()
+
+    if models_dir is None and not env_models_dir and (explicit_model_path is not None or env_model_path):
+        target = Path(explicit_model_path) if explicit_model_path is not None else Path(env_model_path)
+        if not target.is_file():
+            return []
+        vid, dname = _match_canonical_voice(target)
+        return [VoiceSpec(voice_id=vid, display_name=dname, model_path=target)]
+
+    scan_dir = (
+        Path(models_dir)
+        if models_dir is not None
+        else (Path(env_models_dir) if env_models_dir else (package_dir() / "models"))
+    )
+    if not scan_dir.is_dir():
+        return []
+
+    found: list[VoiceSpec] = []
+    claimed_files: set[str] = set()
+    for vid, dname, candidates in _CANONICAL_VOICES:
+        for fname in candidates:
+            cand = scan_dir / fname
+            if cand.is_file():
+                found.append(VoiceSpec(voice_id=vid, display_name=dname, model_path=cand))
+                claimed_files.add(fname.lower())
+                break
+
+    # Also expose any user drop-in `.onnx` voice files placed in `models/`.
+    for extra in sorted(scan_dir.glob("*.onnx")):
+        if extra.name.lower() in claimed_files:
+            continue
+        vid, dname = _match_canonical_voice(extra)
+        if any(v.voice_id == vid for v in found):
+            continue
+        found.append(VoiceSpec(voice_id=vid, display_name=dname, model_path=extra))
+        claimed_files.add(extra.name.lower())
+
+    return found
+
+
 def resolve_model_path(explicit_path: str | Path | None = None) -> Path | None:
-    """Locate the bundled `hindi_tts.onnx` model file (or explicit/env override)."""
-    candidates: list[Path] = []
-    if explicit_path is not None:
-        candidates.append(Path(explicit_path))
-    env_path = os.environ.get("SPASHT_MODEL_PATH", "").strip()
-    if env_path:
-        candidates.append(Path(env_path))
-    candidates.append(package_dir() / "models" / "hindi_tts.onnx")
-    for p in candidates:
-        if p.is_file():
-            return p
+    """Locate the primary ONNX model file (explicit override, env var, or first discovered voice)."""
+    voices = discover_voices(explicit_model_path=explicit_path)
+    if voices:
+        return voices[0].model_path
     return None
 
 
@@ -50,7 +124,7 @@ class SynthesisResult:
 
 
 class HindiTTSOnnxEngine:
-    """Single-session CPU ONNX Runtime synthesizer for `hindi_tts.onnx` (24 kHz mono)."""
+    """CPU ONNX Runtime synthesizer supporting atomic lazy voice-model switching (24 kHz mono)."""
 
     def __init__(
         self,
@@ -63,26 +137,53 @@ class HindiTTSOnnxEngine:
         resolved = resolve_model_path(model_path)
         if resolved is None:
             raise FileNotFoundError(
-                "Bundled ONNX model not found. Expected `models/hindi_tts.onnx` inside the add-on."
+                "Bundled ONNX model not found. Expected voice `.onnx` model(s) under `models/` inside the add-on."
             )
+        self._ort = ort
+        self._intra_op_threads = max(1, int(intra_op_threads))
+        self._lock = threading.Lock()
+        self._rng = np.random.default_rng()
         self._model_path = resolved
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = max(1, int(intra_op_threads))
-        opts.inter_op_num_threads = 1
-        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        opts.log_severity_level = 3
+        self._session = self._create_session(resolved)
 
-        self._session = ort.InferenceSession(
-            str(resolved),
+    def _create_session(self, path: Path):
+        opts = self._ort.SessionOptions()
+        opts.intra_op_num_threads = self._intra_op_threads
+        opts.inter_op_num_threads = 1
+        opts.graph_optimization_level = self._ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        opts.log_severity_level = 3
+        return self._ort.InferenceSession(
+            str(path),
             sess_options=opts,
             providers=["CPUExecutionProvider"],
         )
-        self._lock = threading.Lock()
-        self._rng = np.random.default_rng()
 
     @property
     def model_path(self) -> Path:
         return self._model_path
+
+    def switch_model(self, model_path: str | Path) -> bool:
+        """Atomically switch to another voice `.onnx` model if different (keeps only 1 session in RAM)."""
+        target = Path(model_path)
+        if not target.is_file():
+            raise FileNotFoundError(f"Voice ONNX model not found: {target}")
+        with self._lock:
+            if target.resolve() == self._model_path.resolve():
+                return False
+            # Release previous session first to avoid doubling peak RAM during voice switch
+            prev_path = self._model_path
+            old_session = self._session
+            self._session = None
+            del old_session
+            try:
+                self._session = self._create_session(target)
+                self._model_path = target
+                return True
+            except Exception:
+                # Restore previous working voice if the new model fails to initialize
+                self._session = self._create_session(prev_path)
+                self._model_path = prev_path
+                raise
 
     def _run_session(
         self,

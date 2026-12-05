@@ -416,6 +416,102 @@ textarea:focus {
   color: #ffffff;
 }
 
+.voice-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel-legend {
+  padding: 0;
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.voice-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.voice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-block-size: 48px;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.voice-option:has(.voice-radio:checked) {
+  background: #edf4fc;
+  border-color: var(--accent-primary);
+}
+
+.voice-option:has(.voice-radio:disabled) {
+  opacity: 0.55;
+}
+
+.voice-radio {
+  accent-color: var(--accent-primary);
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0.18rem 0 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.voice-radio:disabled {
+  cursor: not-allowed;
+}
+
+.voice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-inline-size: 0;
+}
+
+.voice-label {
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.voice-desc {
+  font-size: 0.81rem;
+  color: var(--ink-muted);
+}
+
+/* Fallback for older browsers without native accent-color on radio inputs */
+@supports not (accent-color: #0b5cad) {
+  .voice-radio {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid var(--ink-muted);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    position: relative;
+  }
+
+  .voice-radio:checked {
+    border-color: var(--accent-primary);
+  }
+
+  .voice-radio:checked::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+  }
+}
+
 .slider-header {
   display: flex;
   align-items: baseline;

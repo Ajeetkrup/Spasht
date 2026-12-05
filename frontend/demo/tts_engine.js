@@ -193,6 +193,69 @@ class SonicWasmProcessor {
   }
 }
 
+export const VOICE_CATALOG = [
+  {
+    id: "hi_in_studio_f",
+    label: "Hindi Female (Studio)",
+    url: "/demo/models/spasht_hi_f_studio.onnx",
+    detail: "10.3M Vocos-iSTFT · 24 kHz studio voice",
+  },
+  {
+    id: "hi_in_studio_m",
+    label: "Hindi Male (Studio)",
+    url: "/demo/models/spasht_hi_m_studio.onnx",
+    detail: "10.3M Vocos-iSTFT · 24 kHz baritone voice",
+  },
+  {
+    id: "hi_in_rasa_f",
+    label: "Hindi Female (Compact)",
+    url: "/demo/models/hindi_tts.onnx",
+    detail: "6.1M Cepstral DSP · 24 kHz lightweight voice",
+  },
+];
+
+const MODEL_CACHE_NAME = "spasht-onnx-models-v02";
+
+export async function probeAvailableVoices(catalog = VOICE_CATALOG) {
+  const checks = await Promise.all(
+    catalog.map(async (voice) => {
+      try {
+        const resp = await fetch(voice.url, { method: "HEAD", cache: "no-cache" });
+        const len = Number(resp.headers.get("content-length") || 0);
+        return { ...voice, available: resp.ok, sizeBytes: Number.isFinite(len) ? len : 0 };
+      } catch {
+        return { ...voice, available: false, sizeBytes: 0 };
+      }
+    }),
+  );
+  return checks;
+}
+
+async function fetchModelBufferWithCache(url) {
+  if (typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(MODEL_CACHE_NAME);
+      const cached = await cache.match(url);
+      if (cached && cached.ok) {
+        return { buffer: await cached.arrayBuffer(), fromCache: true };
+      }
+      const fresh = await fetch(url);
+      if (!fresh.ok) {
+        throw new Error(`Could not load local ONNX model (${fresh.status}) at ${url}`);
+      }
+      await cache.put(url, fresh.clone()).catch(() => {});
+      return { buffer: await fresh.arrayBuffer(), fromCache: false };
+    } catch {
+      // Fall through to plain fetch if Cache API is blocked in private/non-secure context.
+    }
+  }
+  const resp = await fetch(url, { cache: "no-cache" });
+  if (!resp.ok) {
+    throw new Error(`Could not load local ONNX model (${resp.status}) at ${url}`);
+  }
+  return { buffer: await resp.arrayBuffer(), fromCache: false };
+}
+
 export class HindiTTSEngine {
   constructor(modelUrl = "/demo/models/hindi_tts.onnx") {
     this.modelUrl = modelUrl;
@@ -204,38 +267,71 @@ export class HindiTTSEngine {
     this.isSpeaking = false;
     this.ready = false;
     this.modelBytes = 0;
+    this.fromCache = false;
+    this._runtimeConfigured = false;
+    this._loadToken = 0;
   }
 
   async init(onProgress) {
     if (this.ready) return;
+    await this.loadVoice(this.modelUrl, onProgress);
+  }
+
+  async loadVoice(modelUrl, onProgress) {
     const fe = window.HindiTTSFrontend;
     const ort = window.ort;
     if (!fe || !ort) {
       throw new Error("Required local bundles (HindiTTSFrontend / onnxruntime-web) failed to load.");
     }
 
-    onProgress?.(20, "Loading Sonic WASM…");
-    await this.sonic.init();
+    this.cancel();
+    const myLoad = ++this._loadToken;
+    this.ready = false;
 
-    onProgress?.(40, "Fetching local ONNX model…");
-    const resp = await fetch(this.modelUrl, { cache: "no-cache" });
-    if (!resp.ok) {
-      throw new Error(`Could not load local ONNX model (${resp.status}) at ${this.modelUrl}`);
+    if (!this.sonic.mod) {
+      onProgress?.(20, "Loading Sonic WASM…");
+      await this.sonic.init();
     }
-    const modelBuf = await resp.arrayBuffer();
-    this.modelBytes = modelBuf.byteLength;
+    if (myLoad !== this._loadToken) return false;
+
+    onProgress?.(45, "Fetching local ONNX voice…");
+    const { buffer: modelBuf, fromCache } = await fetchModelBufferWithCache(modelUrl);
+    if (myLoad !== this._loadToken) return false;
 
     onProgress?.(75, "Initializing ONNX Runtime Web (WASM)…");
-    ort.env.wasm.wasmPaths = "/node_modules/onnxruntime-web/dist/";
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.simd = true;
+    if (!this._runtimeConfigured) {
+      ort.env.wasm.wasmPaths = "/node_modules/onnxruntime-web/dist/";
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.simd = true;
+      this._runtimeConfigured = true;
+    }
 
-    this.session = await ort.InferenceSession.create(modelBuf, {
+    if (this.session) {
+      const oldSession = this.session;
+      this.session = null;
+      if (typeof oldSession.release === "function") {
+        await oldSession.release().catch(() => {});
+      }
+    }
+    if (myLoad !== this._loadToken) return false;
+
+    const nextSession = await ort.InferenceSession.create(modelBuf, {
       executionProviders: ["wasm"],
     });
+    if (myLoad !== this._loadToken) {
+      if (typeof nextSession.release === "function") {
+        await nextSession.release().catch(() => {});
+      }
+      return false;
+    }
 
-    onProgress?.(100, "Ready offline");
+    this.session = nextSession;
+    this.modelUrl = modelUrl;
+    this.modelBytes = modelBuf.byteLength;
+    this.fromCache = fromCache;
     this.ready = true;
+    onProgress?.(100, "Ready offline");
+    return true;
   }
 
   _ensureAudioContext() {

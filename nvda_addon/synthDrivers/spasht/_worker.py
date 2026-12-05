@@ -6,6 +6,7 @@ import collections
 import logging
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from ._engine import HindiTTSOnnxEngine
@@ -25,6 +26,7 @@ class _SpeakJob:
     generation: int
     speech_sequence: list[Any]
     base_prosody: ProsodyState
+    model_path: Path | None = None
 
 
 class SpeechWorker:
@@ -73,7 +75,12 @@ class SpeechWorker:
         )
         self._thread.start()
 
-    def enqueue(self, speech_sequence: Sequence[Any], base_prosody: ProsodyState) -> None:
+    def enqueue(
+        self,
+        speech_sequence: Sequence[Any],
+        base_prosody: ProsodyState,
+        model_path: Path | None = None,
+    ) -> None:
         with self._cond:
             if self._stopping:
                 return
@@ -81,6 +88,7 @@ class SpeechWorker:
                 generation=self._generation,
                 speech_sequence=list(speech_sequence),
                 base_prosody=base_prosody,
+                model_path=model_path,
             )
             self._queue.append(job)
             self._cond.notify()
@@ -199,6 +207,11 @@ class SpeechWorker:
     def _process_job(self, job: _SpeakJob, has_fed_audio: bool) -> bool:
         if not self._is_current(job.generation):
             return False
+
+        if job.model_path is not None:
+            self._engine.switch_model(job.model_path)
+            if not self._is_current(job.generation):
+                return False
 
         events = compile_speech_sequence(
             job.speech_sequence,
